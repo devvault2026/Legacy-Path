@@ -45,6 +45,15 @@
   @apply text-[10px] uppercase tracking-[0.3em] font-bold text-zinc-500;
 }
 
+/* Safe Clerk Branding Removal */
+.cl-internal-b3fm6y,
+.cl-internal-1p7808r,
+[class*="clerk-branding"] {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 /* Subtle noise texture */
 .noise-overlay {
   position: fixed;

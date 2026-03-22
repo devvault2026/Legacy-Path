@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Sidebar } from './components/Sidebar';
 import { Chat } from './components/Chat';
 import { Draft } from './components/Draft';
@@ -6,10 +7,24 @@ import { ModelSelectorModal } from './components/ModelSelectorModal';
 import { Chapter, Message, Thread, ORModel, Book } from './types';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from './lib/utils';
-import { useAuth, SignInButton, SignUpButton } from "@clerk/react";
-import { Book as BookIcon, Sparkles } from 'lucide-react';
+import { useAuth } from "@clerk/react";
+import { Book as BookIcon, Sparkles, ArrowRight } from 'lucide-react';
+import SignInPage from './pages/SignInPage';
+import SignUpPage from './pages/SignUpPage';
 
 export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/sign-in/*" element={<SignInPage />} />
+        <Route path="/sign-up/*" element={<SignUpPage />} />
+        <Route path="/*" element={<MainApp />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+function MainApp() {
   const { isLoaded, isSignedIn, userId } = useAuth();
   
   console.log("Auth State:", { isLoaded, isSignedIn, userId });
@@ -358,16 +373,17 @@ export default function App() {
             </div>
 
             <div className="space-y-4 pt-8">
-              <SignInButton mode="modal">
-                <button className="w-full py-5 bg-zinc-100 text-zinc-950 rounded-2xl font-bold uppercase tracking-[0.2em] text-[10px] hover:bg-white transition-all shadow-2xl shadow-white/5 active:scale-[0.98]">
+              <Link to="/sign-in" className="block w-full">
+                <button className="w-full py-5 bg-zinc-100 text-zinc-950 rounded-2xl font-bold uppercase tracking-[0.2em] text-[10px] hover:bg-white transition-all shadow-2xl shadow-white/5 active:scale-[0.98] flex items-center justify-center gap-2">
                   Begin Your Session
+                  <ArrowRight className="w-3 h-3" />
                 </button>
-              </SignInButton>
-              <SignUpButton mode="modal">
+              </Link>
+              <Link to="/sign-up" className="block w-full">
                 <button className="w-full py-5 bg-transparent border border-white/10 text-zinc-500 rounded-2xl font-bold uppercase tracking-[0.2em] text-[10px] hover:text-white hover:border-white/20 transition-all active:scale-[0.98]">
                   Create New Account
                 </button>
-              </SignUpButton>
+              </Link>
             </div>
 
             <div className="pt-16 flex items-center justify-center gap-3 text-zinc-800">
