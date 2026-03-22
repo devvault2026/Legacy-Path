@@ -12,6 +12,8 @@ const SignUpPage: React.FC = () => {
     >
       <div className="text-white mb-4">Sign Up Form Below:</div>
       <SignUp 
+        routing="path"
+        path="/sign-up"
         signInUrl="/sign-in"
       />
       <div className="mt-8 text-center">

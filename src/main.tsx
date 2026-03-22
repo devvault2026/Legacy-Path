@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { ClerkProvider } from '@clerk/react';
 import App from './App.tsx';
 import './index.css';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const PUBLISHABLE_KEY = (import.meta as any).env.VITE_CLERK_PUBLISHABLE_KEY;
 
@@ -70,16 +71,17 @@ const MissingKeyFallback = () => (
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {PUBLISHABLE_KEY ? (
-      <ClerkProvider 
-        publishableKey={PUBLISHABLE_KEY} 
-        afterSignOutUrl="/"
-        appearance={clerkAppearance}
-      >
-        <App />
-      </ClerkProvider>
-    ) : (
-      <MissingKeyFallback />
-    )}
+    <ErrorBoundary>
+      {PUBLISHABLE_KEY ? (
+        <ClerkProvider 
+          publishableKey={PUBLISHABLE_KEY} 
+          afterSignOutUrl="/"
+        >
+          <App />
+        </ClerkProvider>
+      ) : (
+        <MissingKeyFallback />
+      )}
+    </ErrorBoundary>
   </StrictMode>,
 );

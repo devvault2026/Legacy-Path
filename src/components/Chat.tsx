@@ -35,7 +35,7 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
   return (
     <div className="flex flex-col h-full bg-[#050505] border-r border-white/5 relative">
       {/* Chat Header */}
-      <div className="px-10 py-8 border-b border-white/5 bg-[#050505]/50 backdrop-blur-2xl flex items-center justify-between sticky top-0 z-30">
+      <div className="px-6 py-5 border-b border-white/5 bg-[#050505]/50 backdrop-blur-2xl flex items-center justify-between sticky top-0 z-30">
         <div>
           <div className="flex items-center gap-3">
             <Sparkles className="w-4 h-4 text-white" />
@@ -48,7 +48,7 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto px-10 py-12 space-y-12 scrollbar-hide">
+      <div className="flex-1 overflow-y-auto px-6 py-8 space-y-8 scrollbar-hide">
         <AnimatePresence initial={false}>
           {messages.length === 0 ? (
             <motion.div 
@@ -104,7 +104,48 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
                       <p className="whitespace-pre-wrap font-serif italic text-white">{msg.content}</p>
                     ) : (
                       <>
-                        <Markdown>{msg.content}</Markdown>
+                        {(() => {
+                          const suggestionsRegex = /```(?:json\s+)?suggestions\n([\s\S]*?)```/g;
+                          const unclosedSuggestionsRegex = /```(?:json\s+)?suggestions\n([\s\S]*)$/;
+                          
+                          let cleanContent = msg.content;
+                          let suggestions = null;
+
+                          let match;
+                          while ((match = suggestionsRegex.exec(msg.content)) !== null) {
+                            cleanContent = cleanContent.replace(match[0], '');
+                            try {
+                              suggestions = JSON.parse(match[1]);
+                            } catch (e) {
+                              console.error("Failed to parse suggestions", e);
+                            }
+                          }
+
+                          const unclosedMatch = msg.content.match(unclosedSuggestionsRegex);
+                          if (unclosedMatch) {
+                            cleanContent = cleanContent.replace(unclosedMatch[0], '');
+                          }
+
+                          return (
+                            <>
+                              <Markdown>{cleanContent}</Markdown>
+                              {suggestions && Array.isArray(suggestions) && (
+                                <div className="flex flex-wrap gap-2 mt-6 pt-6 border-t border-white/5">
+                                  {suggestions.map((s: any, i: number) => (
+                                    <button
+                                      key={i}
+                                      onClick={() => onSendMessage(s.prompt)}
+                                      className="flex items-center gap-2 px-4 py-2 bg-zinc-900/50 hover:bg-zinc-800 text-zinc-300 text-[10px] uppercase tracking-[0.1em] rounded-full transition-all border border-white/5 hover:border-white/20 font-bold shadow-lg shadow-black/20 group/btn"
+                                    >
+                                      <Sparkles className="w-3 h-3 text-zinc-500 group-hover/btn:text-white transition-colors" />
+                                      {s.label}
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
                         {(msg.content.includes('*(I have created a new chapter') || msg.content.includes('*(I have updated the chapter')) && (
                           <motion.div 
                             initial={{ opacity: 0, scale: 0.95 }}
@@ -158,8 +199,8 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
       </div>
 
       {/* Input Area */}
-      <div className="p-10 bg-[#050505]/80 backdrop-blur-2xl border-t border-white/5 sticky bottom-0 z-30">
-        <div className="flex flex-wrap gap-3 mb-6">
+      <div className="p-6 bg-[#050505]/80 backdrop-blur-2xl border-t border-white/5 sticky bottom-0 z-30">
+        <div className="flex flex-wrap gap-2 mb-4">
           {[
             { label: 'Write Prologue', prompt: 'Officially write the prologue for my book now.' },
             { label: 'Write Introduction', prompt: 'Officially write the introduction for my book now.' },
@@ -171,35 +212,45 @@ export function Chat({ messages, onSendMessage, isLoading }: ChatProps) {
               type="button"
               onClick={() => onSendMessage(action.prompt)}
               disabled={isLoading}
-              className="px-4 py-2 bg-zinc-900/50 border border-white/5 rounded-full text-[9px] uppercase tracking-[0.2em] text-zinc-500 hover:text-white hover:border-white/10 transition-all disabled:opacity-50 font-bold"
+              className="px-3 py-1.5 bg-zinc-900/50 border border-white/5 rounded-full text-[9px] uppercase tracking-[0.2em] text-zinc-500 hover:text-white hover:border-white/10 transition-all disabled:opacity-50 font-bold"
             >
               {action.label}
             </button>
           ))}
         </div>
-        <form onSubmit={handleSubmit} className="relative group">
+        <form onSubmit={handleSubmit} className="relative group flex items-end gap-3 bg-zinc-900/30 border border-white/5 rounded-[1.5rem] p-2 focus-within:border-white/10 transition-all">
           <textarea
             value={input}
-            onChange={(e) => setInput(e.target.value)}
+            onChange={(e) => {
+              setInput(e.target.value);
+              e.target.style.height = 'auto';
+              e.target.style.height = `${Math.min(e.target.scrollHeight, 200)}px`;
+            }}
             placeholder="Share a memory or tell a story..."
-            className="w-full bg-zinc-900/30 border border-white/5 rounded-[2rem] pl-8 pr-20 py-8 text-xl text-white placeholder:text-zinc-700 focus:outline-none focus:border-white/10 transition-all resize-none h-40 scrollbar-hide font-serif italic font-light leading-relaxed"
+            className="w-full bg-transparent pl-4 pr-2 py-3 text-base text-white placeholder:text-zinc-700 focus:outline-none resize-none min-h-[48px] max-h-[200px] scrollbar-hide font-serif italic font-light leading-relaxed"
+            rows={1}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 handleSubmit(e);
+                setTimeout(() => {
+                  if (e.target instanceof HTMLTextAreaElement) {
+                    e.target.style.height = 'auto';
+                  }
+                }, 0);
               }
             }}
           />
-          <div className="absolute right-6 bottom-6 flex items-center gap-4">
-            <span className="caps-label !text-[8px] opacity-0 group-focus-within:opacity-40 transition-opacity">
+          <div className="flex items-center gap-3 shrink-0 pr-1 pb-1">
+            <span className="caps-label !text-[8px] opacity-0 group-focus-within:opacity-40 transition-opacity hidden sm:block">
               Return to send
             </span>
             <button
               type="submit"
               disabled={!input.trim() || isLoading}
-              className="p-4 bg-white hover:bg-zinc-100 disabled:bg-zinc-900 disabled:text-zinc-800 text-zinc-950 rounded-2xl transition-all shadow-2xl shadow-white/5 active:scale-95"
+              className="p-2.5 bg-white hover:bg-zinc-100 disabled:bg-zinc-900 disabled:text-zinc-800 text-zinc-950 rounded-xl transition-all shadow-xl shadow-white/5 active:scale-95"
             >
-              <Send className="w-6 h-6" />
+              <Send className="w-4 h-4" />
             </button>
           </div>
         </form>
